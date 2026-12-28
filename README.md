@@ -1,4 +1,6 @@
 # Mini Clinical Data Platform
+(Built for the Dumroo Hackathon, Problem Statement 3.)
+
 Demo on : https://mini-clinical-data-platform.onrender.com/
 
 A reproducible, privacy-first clinical data pipeline and aggregate-only Query API built with **Python**, **DuckDB**, and **FastAPI**. It transforms four raw synthetic CSV files into a clean, pseudonymized research store (`clean_research.duckdb`) and answers cohort questions without ever exposing individual patient records.
