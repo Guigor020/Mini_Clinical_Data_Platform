@@ -133,6 +133,74 @@
     .pill.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
     .pill.err { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
 
+    /* Upload panel */
+    .upload-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .upload-tile {
+      border: 1.5px dashed #9ec4d8;
+      background: var(--surface-subtle);
+      border-radius: 9px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .upload-tile label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .upload-tile input[type="file"] {
+      font-size: 0.82rem;
+      color: var(--muted);
+      width: 100%;
+    }
+    .upload-checklist {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 10px 0 12px;
+    }
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--muted);
+    }
+    .file-pill.ready {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+      font-weight: 600;
+    }
+    .upload-status {
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 0.87rem;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+    .upload-status.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .upload-status.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+    .upload-status.err { background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
+    .upload-disclaimer {
+      margin-top: 10px;
+      font-size: 0.79rem;
+      color: var(--muted);
+    }
+
     /* Hero section */
     .hero-grid {
       display: grid;
@@ -275,27 +343,28 @@
       padding: 8px 14px;
       font-size: 0.87rem;
       font-weight: 600;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
-    button:hover { background: var(--accent-hover); }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.52; cursor: not-allowed; }
     button.secondary {
       background: #ffffff;
       color: var(--accent);
       border-color: #9ec4d8;
     }
-    button.secondary:hover { background: var(--accent-soft); }
+    button.secondary:hover:not(:disabled) { background: var(--accent-soft); }
     button.warn-btn {
       background: #ffffff;
       color: var(--warn-text);
       border-color: #e4b45e;
     }
-    button.warn-btn:hover { background: var(--warn-bg); }
+    button.warn-btn:hover:not(:disabled) { background: var(--warn-bg); }
     button.err-btn {
       background: #ffffff;
       color: var(--err-text);
       border-color: #df9a9a;
     }
-    button.err-btn:hover { background: var(--err-bg); }
+    button.err-btn:hover:not(:disabled) { background: var(--err-bg); }
 
     .divider {
       border: 0;
@@ -348,7 +417,7 @@
       color: var(--muted);
     }
 
-    /* Fixed inline checkbox row */
+    /* Inline checkbox row */
     .checkbox-row {
       display: inline-flex;
       flex-direction: row;
@@ -408,9 +477,7 @@
       color: #243b53;
       margin-bottom: 8px;
     }
-    details.raw-json {
-      margin-top: 8px;
-    }
+    details.raw-json { margin-top: 8px; }
     details.raw-json summary {
       cursor: pointer;
       font-size: 0.82rem;
@@ -535,6 +602,7 @@
         <p>Read-only anonymized research store &bull; Aggregate patient counts only &bull; Privacy threshold k = <span id="hdr-k">10</span></p>
       </div>
       <nav class="header-nav">
+        <a class="nav-link" href="#upload">Upload &amp; Run</a>
         <a class="nav-link" href="#explorer">Query Explorer</a>
         <a class="nav-link" href="#audit">Pipeline Audit</a>
         <a class="nav-link" href="/docs" target="_blank" rel="noopener">API Docs (/docs)</a>
@@ -543,10 +611,58 @@
   </header>
 
   <main>
-    <!-- 1. Challenge Research Question -->
+    <!-- 1. Upload CSV Folder & Run Pipeline -->
+    <section class="card" id="upload" aria-labelledby="upload-heading">
+      <div class="card-header">
+        <h2 id="upload-heading">1. Upload CSV Folder &amp; Run Pipeline</h2>
+        <span class="pill" id="db-status-pill">Checking server status…</span>
+      </div>
+      <p class="subtitle">
+        Select the folder containing the four clinical CSV files (or pick the 4 files individually), then click <strong>Run Pipeline</strong> to ingest, clean, pseudonymize, verify, and unlock all queries below.
+      </p>
+
+      <form id="upload-form">
+        <div class="upload-grid">
+          <div class="upload-tile">
+            <label for="upload-folder">Option A — Select entire folder</label>
+            <input type="file" id="upload-folder" webkitdirectory directory multiple />
+            <span class="field-hint">Extra non-required files in the folder are safely ignored.</span>
+          </div>
+          <div class="upload-tile">
+            <label for="upload-files">Option B — Select the 4 CSV files</label>
+            <input type="file" id="upload-files" accept=".csv,text/csv" multiple />
+            <span class="field-hint">Useful on browsers that do not support folder selection.</span>
+          </div>
+        </div>
+
+        <div class="upload-checklist" id="upload-checklist">
+          <span class="file-pill" data-file="patients.csv">○ patients.csv</span>
+          <span class="file-pill" data-file="conditions.csv">○ conditions.csv</span>
+          <span class="file-pill" data-file="medications.csv">○ medications.csv</span>
+          <span class="file-pill" data-file="observations.csv">○ observations.csv</span>
+        </div>
+
+        <label class="checkbox-row" for="upload-shift">
+          <input type="checkbox" id="upload-shift" checked />
+          <span>Enable per-patient date shifting (&plusmn;365 days, preserves clinical intervals)</span>
+        </label>
+
+        <div class="btn-row">
+          <button type="submit" id="btn-run-pipeline" disabled>Run Pipeline</button>
+          <button type="button" class="secondary" id="btn-reset-upload">Clear Selection</button>
+        </div>
+      </form>
+
+      <div id="upload-status" class="upload-status" hidden></div>
+      <p class="upload-disclaimer">
+        <strong>Synthetic / test data only.</strong> Do not upload real patient records. Uploaded raw CSVs are written to a temporary directory, processed through <code>ingest → transform → privacy → verify</code>, and deleted immediately after the run. On free cloud hosting with limited RAM/timeouts, small or medium CSV datasets run fastest.
+      </p>
+    </section>
+
+    <!-- 2. Challenge Research Question -->
     <section class="card" aria-labelledby="hero-heading">
       <div class="card-header">
-        <h2 id="hero-heading">1. Challenge Research Question</h2>
+        <h2 id="hero-heading">2. Challenge Research Question</h2>
         <span class="pill" id="hero-privacy-pill">Checking clean database...</span>
       </div>
       <div class="hero-grid">
@@ -562,22 +678,21 @@
         <div class="hero-kpi" id="hero-kpi">
           <div class="hero-kpi-label">Eligible Distinct Patients</div>
           <div class="hero-kpi-value" id="hero-count">Loading...</div>
-          <div class="hero-kpi-note" id="hero-note">Querying anonymized dataset...</div>
+          <div class="hero-kpi-note" id="hero-note">Checking anonymized dataset...</div>
         </div>
       </div>
     </section>
 
-    <!-- 2. Interactive Query Explorer -->
+    <!-- 3. Interactive Query Explorer -->
     <section class="card" id="explorer" aria-labelledby="explorer-heading">
       <div class="card-header">
-        <h2 id="explorer-heading">2. Aggregate Query Explorer</h2>
+        <h2 id="explorer-heading">3. Aggregate Query Explorer</h2>
         <span class="pill">No individual records &bull; Counts &lt; k suppressed</span>
       </div>
       <p class="subtitle">
         Ask a simple structured question using keywords, pick a quick safety verification test, or filter directly with SNOMED diagnoses, generic drugs, and LOINC lab values.
       </p>
 
-      <!-- Deterministic Plain-English Question Finder -->
       <div class="ask-box">
         <div class="section-mini-title" style="margin-bottom:6px;">
           Guided Question Finder (Deterministic keyword matcher &mdash; no LLM or external API key)
@@ -601,7 +716,6 @@
         <div id="parser-feedback" class="parser-feedback"></div>
       </div>
 
-      <!-- One-click Demo & Safety Tests -->
       <div class="section-mini-title">One-Click Verification &amp; Safety Tests</div>
       <div class="btn-row">
         <button type="button" id="btn-challenge">Re-run Challenge Question</button>
@@ -613,7 +727,6 @@
 
       <hr class="divider" />
 
-      <!-- Structured Cohort Builder -->
       <div class="section-mini-title">Structured Cohort Filters (POST /count/cohort)</div>
       <form id="cohort-form">
         <div class="grid-form">
@@ -718,7 +831,6 @@
         </div>
       </form>
 
-      <!-- Live Result Panel right next to the controls -->
       <div id="result-box" class="result-box" aria-live="polite">
         <div class="result-top">
           <span class="result-endpoint" id="result-endpoint">Waiting for query</span>
@@ -733,10 +845,10 @@
       </div>
     </section>
 
-    <!-- 3. Pipeline Audit & Privacy Verification -->
+    <!-- 4. Pipeline Audit & Privacy Verification -->
     <section class="card" id="audit" aria-labelledby="audit-heading">
       <div class="card-header">
-        <h2 id="audit-heading">3. Pipeline Audit &amp; PII Safety Check</h2>
+        <h2 id="audit-heading">4. Pipeline Audit &amp; PII Safety Check</h2>
         <span class="pill" id="audit-badge">Loading audit metadata…</span>
       </div>
       <p class="subtitle">
@@ -787,6 +899,14 @@
   </footer>
 
   <script>
+    const REQUIRED_FILES = [
+      "patients.csv",
+      "conditions.csv",
+      "medications.csv",
+      "observations.csv"
+    ];
+    const selectedFilesMap = new Map();
+
     const LAB_DEFAULT_UNITS = {
       "4548-4": "%",
       "2339-0": "mg/dL",
@@ -853,16 +973,153 @@
       { code: "33914-3", unit: "", label: "eGFR", kws: ["egfr", "glomerular filtration"] }
     ];
 
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function updateUploadChecklist() {
+      let readyCount = 0;
+      document.querySelectorAll("#upload-checklist .file-pill").forEach((pill) => {
+        const fname = pill.getAttribute("data-file");
+        const f = selectedFilesMap.get(fname);
+        if (f) {
+          readyCount += 1;
+          pill.className = "file-pill ready";
+          pill.textContent = `✓ ${fname} (${formatBytes(f.size)})`;
+        } else {
+          pill.className = "file-pill";
+          pill.textContent = `○ ${fname}`;
+        }
+      });
+      document.getElementById("btn-run-pipeline").disabled = readyCount !== REQUIRED_FILES.length;
+    }
+
+    function ingestSelectedFiles(fileList) {
+      Array.from(fileList || []).forEach((file) => {
+        const base = (file.name || "").split(/[\\/]/).pop().toLowerCase();
+        if (REQUIRED_FILES.includes(base)) {
+          selectedFilesMap.set(base, file);
+        }
+      });
+      updateUploadChecklist();
+      const statusBox = document.getElementById("upload-status");
+      const missing = REQUIRED_FILES.filter((n) => !selectedFilesMap.has(n));
+      statusBox.hidden = false;
+      if (missing.length === 0) {
+        statusBox.className = "upload-status ok";
+        statusBox.textContent = "All 4 required CSV files are ready. Click 'Run Pipeline' to process them.";
+      } else {
+        statusBox.className = "upload-status warn";
+        statusBox.textContent = `Still missing: ${missing.join(", ")}.`;
+      }
+    }
+
+    document.getElementById("upload-folder").addEventListener("change", (e) => {
+      selectedFilesMap.clear();
+      ingestSelectedFiles(e.target.files);
+    });
+
+    document.getElementById("upload-files").addEventListener("change", (e) => {
+      ingestSelectedFiles(e.target.files);
+    });
+
+    document.getElementById("btn-reset-upload").addEventListener("click", () => {
+      selectedFilesMap.clear();
+      document.getElementById("upload-folder").value = "";
+      document.getElementById("upload-files").value = "";
+      document.getElementById("upload-status").hidden = true;
+      updateUploadChecklist();
+    });
+
+    document.getElementById("upload-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const missing = REQUIRED_FILES.filter((n) => !selectedFilesMap.has(n));
+      const statusBox = document.getElementById("upload-status");
+      const runBtn = document.getElementById("btn-run-pipeline");
+      const dbPill = document.getElementById("db-status-pill");
+
+      if (missing.length > 0) {
+        statusBox.hidden = false;
+        statusBox.className = "upload-status warn";
+        statusBox.textContent = `Missing required file(s): ${missing.join(", ")}.`;
+        return;
+      }
+
+      const formData = new FormData();
+      REQUIRED_FILES.forEach((name) => {
+        formData.append("files", selectedFilesMap.get(name), name);
+      });
+      formData.append("apply_date_shift", document.getElementById("upload-shift").checked ? "true" : "false");
+
+      runBtn.disabled = true;
+      runBtn.textContent = "Running pipeline…";
+      statusBox.hidden = false;
+      statusBox.className = "upload-status";
+      statusBox.textContent = "Uploading CSVs and running ingest → transform → privacy → verify. Please wait…";
+      dbPill.className = "pill warn";
+      dbPill.textContent = "Processing…";
+
+      try {
+        const resp = await fetch("/run-pipeline", { method: "POST", body: formData });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || `HTTP ${resp.status}`);
+        }
+        const canaryOk = Boolean(data.pii_leak_check && data.pii_leak_check.passed);
+        statusBox.className = "upload-status ok";
+        statusBox.textContent =
+          `Pipeline completed: ${Number(data.totals.raw_rows).toLocaleString("en-US")} raw → ` +
+          `${Number(data.totals.clean_rows).toLocaleString("en-US")} clean + ` +
+          `${Number(data.totals.rejected_rows).toLocaleString("en-US")} rejected. ` +
+          `PII Leak Canary: ${canaryOk ? "PASS" : "FAIL"}. Raw CSVs deleted.`;
+        dbPill.className = "pill ok";
+        dbPill.textContent = "Clean database ready";
+
+        await loadHeroChallenge();
+        await loadAudit();
+      } catch (err) {
+        statusBox.className = "upload-status err";
+        statusBox.textContent = `Pipeline run failed: ${err.message}`;
+        dbPill.className = "pill err";
+        dbPill.textContent = "Run failed";
+      } finally {
+        runBtn.textContent = "Run Pipeline";
+        updateUploadChecklist();
+      }
+    });
+
+    function showWaitingState(kVal) {
+      const dbPill = document.getElementById("db-status-pill");
+      dbPill.className = "pill warn";
+      dbPill.textContent = "Waiting for CSV upload";
+
+      const heroKpi = document.getElementById("hero-kpi");
+      heroKpi.className = "hero-kpi";
+      document.getElementById("hero-privacy-pill").className = "pill";
+      document.getElementById("hero-privacy-pill").textContent = "No dataset loaded yet";
+      document.getElementById("hero-count").textContent = "—";
+      document.getElementById("hero-note").textContent = "Upload the 4 CSV files above and click Run Pipeline.";
+
+      const auditBadge = document.getElementById("audit-badge");
+      auditBadge.className = "pill";
+      auditBadge.textContent = "Waiting for first run";
+      const kpis = document.getElementById("audit-kpis");
+      kpis.replaceChildren();
+      addKpi(kpis, "Status", "Ready");
+      addKpi(kpis, "Privacy Threshold", `k = ${kVal}`);
+      document.querySelector("#files-table tbody").replaceChildren();
+      document.querySelector("#rules-table tbody").replaceChildren();
+    }
+
     function escapeRegExp(str) {
       return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     }
 
     function syncSelectFromInput(selectEl, value) {
       const trimmed = value.trim();
-      if (!trimmed) {
-        selectEl.value = "";
-        return;
-      }
+      if (!trimmed) { selectEl.value = ""; return; }
       const match = Array.from(selectEl.options).find(
         (opt) => opt.value !== "__custom__" && opt.value.toLowerCase() === trimmed.toLowerCase()
       );
@@ -873,16 +1130,11 @@
       const sel = document.getElementById(selectId);
       const inp = document.getElementById(inputId);
       sel.addEventListener("change", () => {
-        if (sel.value === "__custom__") {
-          inp.focus();
-          return;
-        }
+        if (sel.value === "__custom__") { inp.focus(); return; }
         inp.value = sel.value;
         if (onPresetChange) onPresetChange(sel.value);
       });
-      inp.addEventListener("input", () => {
-        syncSelectFromInput(sel, inp.value);
-      });
+      inp.addEventListener("input", () => { syncSelectFromInput(sel, inp.value); });
     }
 
     bindSelectAndInput("sel-diag", "f-diag");
@@ -983,9 +1235,7 @@
       try {
         const resp = await fetch("/research-question");
         const data = await resp.json();
-        if (data.question) {
-          document.getElementById("challenge-text").textContent = data.question;
-        }
+        if (data.question) document.getElementById("challenge-text").textContent = data.question;
         if (data.k_threshold) {
           document.getElementById("hdr-k").textContent = data.k_threshold;
           document.getElementById("note-k").textContent = data.k_threshold;
@@ -1015,14 +1265,13 @@
         }
       } catch (err) {
         kpi.className = "hero-kpi err";
-        pill.className = "pill err";
+        pill.classList.add("err");
         pill.textContent = "Offline";
         valEl.textContent = "Error";
         noteEl.textContent = err.message;
       }
     }
 
-    // Deterministic plain-English keyword matcher (no LLM / no API key)
     function parsePlainEnglish(raw) {
       const text = raw.toLowerCase().trim();
       const parsed = {
@@ -1142,7 +1391,6 @@
       });
     });
 
-    // Quick preset verification buttons
     document.getElementById("btn-challenge").addEventListener("click", () => {
       callApi("GET /research-question", "/research-question");
     });
@@ -1167,7 +1415,6 @@
       });
     });
 
-    // Structured cohort submit
     document.getElementById("cohort-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const payload = {
@@ -1214,9 +1461,7 @@
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const audit = await resp.json();
 
-        if (audit.research_question) {
-          document.getElementById("challenge-text").textContent = audit.research_question;
-        }
+        if (audit.research_question) document.getElementById("challenge-text").textContent = audit.research_question;
         if (audit.query_api_k_threshold) {
           document.getElementById("hdr-k").textContent = audit.query_api_k_threshold;
           document.getElementById("note-k").textContent = audit.query_api_k_threshold;
@@ -1264,12 +1509,33 @@
       } catch (err) {
         badge.className = "pill err";
         badge.textContent = "Audit unavailable";
-        kpis.textContent = `Could not load /audit (${err.message}). Run pipeline.run first.`;
+        kpis.textContent = `Could not load /audit (${err.message}). Upload the 4 CSV files above or run pipeline.run first.`;
       }
     }
 
-    loadHeroChallenge();
-    loadAudit();
+    async function initApp() {
+      try {
+        const resp = await fetch("/health");
+        const health = await resp.json();
+        const kVal = health.k_threshold || 10;
+        document.getElementById("hdr-k").textContent = kVal;
+        document.getElementById("note-k").textContent = kVal;
+
+        if (health.clean_db_present) {
+          const dbPill = document.getElementById("db-status-pill");
+          dbPill.className = "pill ok";
+          dbPill.textContent = "Clean database ready";
+          await Promise.all([loadHeroChallenge(), loadAudit()]);
+        } else {
+          showWaitingState(kVal);
+        }
+      } catch (err) {
+        document.getElementById("db-status-pill").className = "pill err";
+        document.getElementById("db-status-pill").textContent = "API offline";
+      }
+    }
+
+    initApp();
   </script>
 </body>
 </html>
