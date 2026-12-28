@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Clinical Data Platform — Research Query API</title>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --navy: #0e2436;
+      --navy-soft: #1a3a54;
+      --text: #152534;
+      --muted: #556677;
+      --border: #d7e0ea;
+      --accent: #0b6e99;
+      --accent-hover: #085170;
+      --accent-soft: #ebf5fa;
+      --ok-bg: #e7f6ee;
+      --ok-border: #9bd6b8;
+      --ok-text: #0f6241;
+      --warn-bg: #fff5e0;
+      --warn-border: #efc678;
+      --warn-text: #8c4d00;
+      --err-bg: #fdecec;
+      --err-border: #efb4b4;
+      --err-text: #961b1b;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-soft) 100%);
+      color: #ffffff;
+      padding: 22px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .header-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: #c2d5e6;
+    }
+    .header-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-link {
+      color: #ffffff;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: background 0.15s ease;
+    }
+    .nav-link:hover { background: rgba(255, 255, 255, 0.16); }
+
+    /* Main container */
+    main {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 2px 6px rgba(14, 36, 54, 0.04);
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      color: var(--navy);
+      font-weight: 700;
+    }
+    .subtitle {
+      margin: 0 0 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: #095272;
+      border: 1px solid #c6e1ee;
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+    .pill.err { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+
+    /* Hero section */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+    @media (max-width: 780px) {
+      .hero-grid { grid-template-columns: 1fr; }
+    }
+    .question-box {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+    }
+    .question-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-hover);
+    }
+    .question-text {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--navy);
+    }
+    .hero-kpi {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .hero-kpi.ok { background: var(--ok-bg); border-color: var(--ok-border); }
+    .hero-kpi.warn { background: var(--warn-bg); border-color: var(--warn-border); }
+    .hero-kpi.err { background: var(--err-bg); border-color: var(--err-border); }
+    .hero-kpi-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .hero-kpi-value {
+      font-size: 2.15rem;
+      line-height: 1.1;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .hero-kpi.ok .hero-kpi-value { color: var(--ok-text); }
+    .hero-kpi-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Quick ask bar */
+    .ask-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .ask-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ask-row input[type="text"] {
+      flex: 1 1 320px;
+      padding: 10px 12px;
+      border: 1px solid #c3d0de;
+      border-radius: 7px;
+      font-size: 0.93rem;
+      color: var(--text);
+      background: #ffffff;
+    }
+    .ask-row input[type="text"]:focus,
+    .field input:focus,
+    .field select:focus {
+      outline: 2px solid rgba(11, 110, 153, 0.25);
+      border-color: var(--accent);
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .chip-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-right: 2px;
+    }
+    .chip {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--navy);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 500;
+    }
+    .chip:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); }
+    .parser-feedback {
+      margin-top: 9px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      min-height: 1.1em;
+    }
+    .parser-feedback.ok { color: var(--ok-text); }
+    .parser-feedback.warn { color: var(--warn-text); }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-size: 0.87rem;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: #ffffff;
+      color: var(--accent);
+      border-color: #9ec4d8;
+    }
+    button.secondary:hover { background: var(--accent-soft); }
+    button.warn-btn {
+      background: #ffffff;
+      color: var(--warn-text);
+      border-color: #e4b45e;
+    }
+    button.warn-btn:hover { background: var(--warn-bg); }
+    button.err-btn {
+      background: #ffffff;
+      color: var(--err-text);
+      border-color: #df9a9a;
+    }
+    button.err-btn:hover { background: var(--err-bg); }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 18px 0;
+    }
+
+    /* Form grid */
+    .section-mini-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #32485d;
+    }
+    .field select,
+    .field input {
+      border: 1px solid #c3d0de;
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      color: var(--text);
+      background: #ffffff;
+      width: 100%;
+    }
+    .field input.code-input {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.82rem;
+      background: var(--surface-subtle);
+    }
+    .field-hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    /* Fixed inline checkbox row */
+    .checkbox-row {
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 9px;
+      margin: 2px 0 16px;
+      font-size: 0.89rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Result box */
+    .result-box {
+      margin-top: 16px;
+      border-radius: 10px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+    .result-box.ok { background: var(--ok-bg); border-color: var(--ok-border); }
+    .result-box.warn { background: var(--warn-bg); border-color: var(--warn-border); }
+    .result-box.err { background: var(--err-bg); border-color: var(--err-border); }
+
+    .result-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .result-endpoint {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.82rem;
+      color: var(--navy);
+      font-weight: 600;
+    }
+    .result-count {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 2px 0 4px;
+    }
+    .result-box.ok .result-count { color: var(--ok-text); }
+    .result-box.warn .result-count { color: var(--warn-text); }
+    .result-box.err .result-count { color: var(--err-text); }
+
+    .result-msg {
+      font-size: 0.9rem;
+      color: #243b53;
+      margin-bottom: 8px;
+    }
+    details.raw-json {
+      margin-top: 8px;
+    }
+    details.raw-json summary {
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent-hover);
+      user-select: none;
+    }
+    .json-pre {
+      margin: 8px 0 0;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(14, 36, 54, 0.12);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #152534;
+    }
+
+    /* Audit section */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 13px 15px;
+      background: var(--surface-subtle);
+    }
+    .kpi .label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi .val {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi.pass { background: var(--ok-bg); border-color: var(--ok-border); }
+    .kpi.pass .val { color: var(--ok-text); }
+    .kpi.fail { background: var(--err-bg); border-color: var(--err-border); }
+    .kpi.fail .val { color: var(--err-text); }
+
+    .section-sub {
+      margin: 18px 0 6px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: #edf2f7;
+      font-weight: 700;
+      color: #243b53;
+    }
+    td.num, th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    td.mono {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .badge.rej { background: var(--err-bg); color: var(--err-text); }
+    .badge.norm { background: var(--accent-soft); color: #095272; }
+
+    .privacy-note {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .privacy-note strong { color: var(--navy); }
+
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding-bottom: 28px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-wrap">
+      <div class="brand">
+        <h1>Mini Clinical Data Platform</h1>
+        <p>Read-only anonymized research store &bull; Aggregate patient counts only &bull; Privacy threshold k = <span id="hdr-k">10</span></p>
+      </div>
+      <nav class="header-nav">
+        <a class="nav-link" href="#explorer">Query Explorer</a>
+        <a class="nav-link" href="#audit">Pipeline Audit</a>
+        <a class="nav-link" href="/docs" target="_blank" rel="noopener">API Docs (/docs)</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Challenge Research Question -->
+    <section class="card" aria-labelledby="hero-heading">
+      <div class="card-header">
+        <h2 id="hero-heading">1. Challenge Research Question</h2>
+        <span class="pill" id="hero-privacy-pill">Checking clean database...</span>
+      </div>
+      <div class="hero-grid">
+        <div class="question-box">
+          <div class="question-label">Official Research Question</div>
+          <div class="question-text" id="challenge-text">
+            How many patients aged 18 or over when they started metformin, with type 2 diabetes, had at least one HbA1c above 5.7% after their first metformin date?
+          </div>
+          <div class="subtitle" style="margin:0; font-size:0.82rem;">
+            Computed live via <code>GET /research-question</code> against the pseudonymized <code>clean_research.duckdb</code> store (never raw CSVs).
+          </div>
+        </div>
+        <div class="hero-kpi" id="hero-kpi">
+          <div class="hero-kpi-label">Eligible Distinct Patients</div>
+          <div class="hero-kpi-value" id="hero-count">Loading...</div>
+          <div class="hero-kpi-note" id="hero-note">Querying anonymized dataset...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Interactive Query Explorer -->
+    <section class="card" id="explorer" aria-labelledby="explorer-heading">
+      <div class="card-header">
+        <h2 id="explorer-heading">2. Aggregate Query Explorer</h2>
+        <span class="pill">No individual records &bull; Counts &lt; k suppressed</span>
+      </div>
+      <p class="subtitle">
+        Ask a simple structured question using keywords, pick a quick safety verification test, or filter directly with SNOMED diagnoses, generic drugs, and LOINC lab values.
+      </p>
+
+      <!-- Deterministic Plain-English Question Finder -->
+      <div class="ask-box">
+        <div class="section-mini-title" style="margin-bottom:6px;">
+          Guided Question Finder (Deterministic keyword matcher &mdash; no LLM or external API key)
+        </div>
+        <form id="ask-form" class="ask-row">
+          <input
+            type="text"
+            id="ask-input"
+            placeholder="Example: patients aged 18 or over on metformin with diabetes and HbA1c above 5.7"
+            aria-label="Plain-English clinical cohort query"
+          />
+          <button type="submit">Translate &amp; Run</button>
+        </form>
+        <div class="chip-row">
+          <span class="chip-label">Try:</span>
+          <button type="button" class="chip" data-ask="patients aged 18 or over on metformin with type 2 diabetes and HbA1c above 5.7 after starting">Challenge cohort</button>
+          <button type="button" class="chip" data-ask="patients with hypertension taking lisinopril">Hypertension + lisinopril</button>
+          <button type="button" class="chip" data-ask="patients with glucose >= 126">Glucose &ge; 126 mg/dL</button>
+          <button type="button" class="chip" data-ask="patients with cystic fibrosis">Rare disease (blocked &lt; 10)</button>
+        </div>
+        <div id="parser-feedback" class="parser-feedback"></div>
+      </div>
+
+      <!-- One-click Demo & Safety Tests -->
+      <div class="section-mini-title">One-Click Verification &amp; Safety Tests</div>
+      <div class="btn-row">
+        <button type="button" id="btn-challenge">Re-run Challenge Question</button>
+        <button type="button" class="secondary" id="btn-diabetes">Diabetes (44054006)</button>
+        <button type="button" class="secondary" id="btn-boundary">Boundary Check (40275004)</button>
+        <button type="button" class="warn-btn" id="btn-rare">Privacy Block Test (190905008)</button>
+        <button type="button" class="err-btn" id="btn-sql">SQL Injection Guard Test</button>
+      </div>
+
+      <hr class="divider" />
+
+      <!-- Structured Cohort Builder -->
+      <div class="section-mini-title">Structured Cohort Filters (POST /count/cohort)</div>
+      <form id="cohort-form">
+        <div class="grid-form">
+          <div class="field">
+            <label class="field-label" for="sel-diag">Diagnosis (SNOMED)</label>
+            <select id="sel-diag">
+              <option value="">Any / None</option>
+              <option value="44054006" selected>Diabetes (T2D) — 44054006</option>
+              <option value="15777000">Prediabetes — 15777000</option>
+              <option value="59621000">Hypertension — 59621000</option>
+              <option value="55822004">Hyperlipidemia — 55822004</option>
+              <option value="271737000">Anemia — 271737000</option>
+              <option value="162864005">Obesity (BMI 30+) — 162864005</option>
+              <option value="444814009">Viral sinusitis — 444814009</option>
+              <option value="40055000">Chronic sinusitis — 40055000</option>
+              <option value="10509002">Acute bronchitis — 10509002</option>
+              <option value="195662009">Acute viral pharyngitis — 195662009</option>
+              <option value="40275004">Contact dermatitis — 40275004 (boundary test)</option>
+              <option value="235919008">Cholelithiasis — 235919008</option>
+              <option value="1734006">Spinal cord fracture — 1734006 (rare test)</option>
+              <option value="190905008">Cystic Fibrosis — 190905008 (rare test)</option>
+              <option value="60951000119105">Blindness due to T2D — 60951000119105 (rare test)</option>
+              <option value="__custom__">Custom SNOMED code…</option>
+            </select>
+            <input class="code-input" type="text" id="f-diag" placeholder="Code, e.g. 44054006" value="44054006" aria-label="SNOMED diagnosis code" />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="sel-drug">Medication (Generic Name)</label>
+            <select id="sel-drug">
+              <option value="">Any / None</option>
+              <option value="metformin" selected>metformin</option>
+              <option value="acetaminophen">acetaminophen</option>
+              <option value="simvastatin">simvastatin</option>
+              <option value="naproxen sodium">naproxen sodium</option>
+              <option value="amlodipine">amlodipine</option>
+              <option value="lisinopril">lisinopril</option>
+              <option value="amoxicillin">amoxicillin</option>
+              <option value="clopidogrel">clopidogrel</option>
+              <option value="ibuprofen">ibuprofen</option>
+              <option value="__custom__">Custom generic name…</option>
+            </select>
+            <input class="code-input" type="text" id="f-drug" placeholder="e.g. metformin" value="metformin" aria-label="Generic drug name" />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="f-age">Min. Age at First Prescription</label>
+            <input type="number" id="f-age" min="0" max="130" placeholder="e.g. 18" value="18" />
+            <span class="field-hint">Exact calendar years. Requires a medication filter.</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="sel-lab">Lab Test / Measurement (LOINC)</label>
+            <select id="sel-lab">
+              <option value="">Any / None</option>
+              <option value="4548-4" selected>HbA1c — 4548-4 (%)</option>
+              <option value="2339-0">Glucose — 2339-0 (mg/dL)</option>
+              <option value="39156-5">Body Mass Index — 39156-5 (kg/m2)</option>
+              <option value="8480-6">Systolic Blood Pressure — 8480-6 (mm[Hg])</option>
+              <option value="8462-4">Diastolic Blood Pressure — 8462-4 (mm[Hg])</option>
+              <option value="2093-3">Total Cholesterol — 2093-3 (mg/dL)</option>
+              <option value="18262-6">LDL Cholesterol — 18262-6 (mg/dL)</option>
+              <option value="2085-9">HDL Cholesterol — 2085-9 (mg/dL)</option>
+              <option value="2571-8">Triglycerides — 2571-8 (mg/dL)</option>
+              <option value="33914-3">eGFR — 33914-3 (any harmonized unit)</option>
+              <option value="__custom__">Custom LOINC code…</option>
+            </select>
+            <input class="code-input" type="text" id="f-lab" placeholder="LOINC, e.g. 4548-4" value="4548-4" aria-label="LOINC lab code" />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="f-op">Lab Comparison</label>
+            <select id="f-op">
+              <option value="">(no numeric filter)</option>
+              <option value=">" selected>&gt; (strictly above)</option>
+              <option value=">=">&ge; (at least)</option>
+              <option value="<">&lt; (strictly below)</option>
+              <option value="<=">&le; (at most)</option>
+              <option value="=">= (equal to)</option>
+            </select>
+            <span class="field-hint">Validated against an operator allowlist to block SQL injection.</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="f-val">Numeric Threshold &amp; Unit</label>
+            <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:6px;">
+              <input type="number" step="any" id="f-val" placeholder="e.g. 5.7" value="5.7" aria-label="Numeric threshold" />
+              <input class="code-input" type="text" id="f-units" placeholder="Unit" value="%" aria-label="Measurement unit" />
+            </div>
+            <span class="field-hint">Leave unit blank to match any harmonized label for that code.</span>
+          </div>
+        </div>
+
+        <label class="checkbox-row" for="f-after">
+          <input type="checkbox" id="f-after" checked />
+          <span>Only count lab results taken strictly on a later calendar day than the first prescription</span>
+        </label>
+
+        <div class="btn-row">
+          <button type="submit">Count Matching Cohort</button>
+          <button type="button" class="secondary" id="btn-clear">Clear All Filters</button>
+        </div>
+      </form>
+
+      <!-- Live Result Panel right next to the controls -->
+      <div id="result-box" class="result-box" aria-live="polite">
+        <div class="result-top">
+          <span class="result-endpoint" id="result-endpoint">Waiting for query</span>
+          <span class="pill" id="result-status-pill">Ready</span>
+        </div>
+        <div class="result-count" id="result-count">&mdash;</div>
+        <div class="result-msg" id="result-msg">Run a template, click a verification test, or submit custom filters above.</div>
+        <details class="raw-json" id="result-json-wrap" hidden>
+          <summary>Inspect raw JSON response</summary>
+          <pre class="json-pre" id="result-json"></pre>
+        </details>
+      </div>
+    </section>
+
+    <!-- 3. Pipeline Audit & Privacy Verification -->
+    <section class="card" id="audit" aria-labelledby="audit-heading">
+      <div class="card-header">
+        <h2 id="audit-heading">3. Pipeline Audit &amp; PII Safety Check</h2>
+        <span class="pill" id="audit-badge">Loading audit metadata…</span>
+      </div>
+      <p class="subtitle">
+        Non-identifying summary metrics loaded live from <code>GET /audit</code> (<code>counts.json</code>). Every input row is accounted for as either clean or rejected with a reason.
+      </p>
+
+      <div id="audit-kpis" class="kpi-grid"></div>
+
+      <div class="section-sub">Row Reconciliation by File (raw = clean + rejected)</div>
+      <div class="table-wrap">
+        <table id="files-table">
+          <thead>
+            <tr>
+              <th>Source File</th>
+              <th class="num">Raw Rows</th>
+              <th class="num">Clean Rows</th>
+              <th class="num">Rejected Rows</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="section-sub">Normalization &amp; Rejection Rules Applied</div>
+      <div class="table-wrap">
+        <table id="rules-table">
+          <thead>
+            <tr>
+              <th>Source File</th>
+              <th>Rule Code</th>
+              <th>Action</th>
+              <th class="num">Rows Affected</th>
+              <th>What This Rule Does</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="privacy-note">
+        <strong>Privacy &amp; Safety Architecture:</strong> The API opens only the pseudonymized <code>clean_research.duckdb</code> store in read-only mode. Direct identifiers (names, addresses, SSN, driver's license, passport, raw patient IDs) never enter the research store or rejection log. Per-patient date shifting keeps relative intervals intact while obscuring calendar dates, and any query matching fewer than <span id="note-k">10</span> patients (including 0) returns <code>HTTP 403</code> with <code>count: null</code>.
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Mini Clinical Data Platform &bull; Synthetic Coherent Data Set (MITRE, CC BY 4.0) &bull; Aggregate-only Research API
+  </footer>
+
+  <script>
+    const LAB_DEFAULT_UNITS = {
+      "4548-4": "%",
+      "2339-0": "mg/dL",
+      "39156-5": "kg/m2",
+      "8480-6": "mm[Hg]",
+      "8462-4": "mm[Hg]",
+      "2093-3": "mg/dL",
+      "18262-6": "mg/dL",
+      "2085-9": "mg/dL",
+      "2571-8": "mg/dL",
+      "33914-3": ""
+    };
+
+    const RULE_DESCRIPTIONS = {
+      "TIMESTAMP_TO_DATE": "Converts timestamps to calendar dates (YYYY-MM-DD) without timezone shift. Shows 0 if values are already plain dates.",
+      "BRAND_TAG_STRIPPED": "Strips bracketed brand names (e.g. [Epogen]) and dosage text to derive generic drug names.",
+      "STOP_BEFORE_START": "Rejected because the prescription stop date is earlier than its start date.",
+      "UNIT_CONVERTED_HBA1C_MMOL_MOL": "Converts HbA1c mmol/mol values to NGSP % (0.09148 * val + 2.152). Shows 0 if all rows are already in %.",
+      "UNIT_LABEL_HARMONIZED": "Standardizes duplicate unit labels for the same lab code without modifying numeric values.",
+      "EXACT_DUPLICATE": "Rejected because an identical row appeared earlier in the same CSV file.",
+      "DUPLICATE_PATIENT_ID": "Rejected because the same patient Id appeared more than once in patients.csv.",
+      "INVALID_DATE": "Rejected because the date string is malformed or does not exist on the calendar (e.g. Feb 30).",
+      "INVALID_DEATHDATE": "Rejected because a non-blank death date could not be parsed as a valid date.",
+      "UNKNOWN_PATIENT": "Rejected because the patient reference does not match any valid patient record.",
+      "BEFORE_BIRTHDATE": "Rejected because the clinical event is dated before the patient's birth date.",
+      "WRONG_UNIT": "Rejected because the lab unit is not allowed for that test (e.g. mg/dL for HbA1c).",
+      "INVALID_NUMERIC_VALUE": "Rejected because a numeric observation was missing, non-numeric, NaN, or infinite."
+    };
+
+    const PARSE_CONDITIONS = [
+      { code: "15777000", label: "Prediabetes", kws: ["prediabetes", "pre-diabetes"] },
+      { code: "60951000119105", label: "Blindness due to T2D", kws: ["blindness due to type 2", "blindness"] },
+      { code: "44054006", label: "Diabetes (T2D)", kws: ["type 2 diabetes", "type ii diabetes", "t2d", "diabetes"] },
+      { code: "59621000", label: "Hypertension", kws: ["hypertension", "high blood pressure"] },
+      { code: "55822004", label: "Hyperlipidemia", kws: ["hyperlipidemia", "high cholesterol"] },
+      { code: "271737000", label: "Anemia", kws: ["anemia", "anaemia"] },
+      { code: "162864005", label: "Obesity (BMI 30+)", kws: ["obesity", "obese"] },
+      { code: "444814009", label: "Viral sinusitis", kws: ["viral sinusitis"] },
+      { code: "40055000", label: "Chronic sinusitis", kws: ["chronic sinusitis"] },
+      { code: "10509002", label: "Acute bronchitis", kws: ["acute bronchitis", "bronchitis"] },
+      { code: "195662009", label: "Acute viral pharyngitis", kws: ["pharyngitis"] },
+      { code: "40275004", label: "Contact dermatitis", kws: ["contact dermatitis", "dermatitis"] },
+      { code: "235919008", label: "Cholelithiasis", kws: ["cholelithiasis", "gallstones"] },
+      { code: "1734006", label: "Spinal cord fracture", kws: ["spinal cord injury", "vertebral column"] },
+      { code: "190905008", label: "Cystic Fibrosis", kws: ["cystic fibrosis"] }
+    ];
+
+    const PARSE_DRUGS = [
+      "metformin", "lisinopril", "simvastatin", "amlodipine",
+      "acetaminophen", "naproxen sodium", "naproxen", "amoxicillin",
+      "clopidogrel", "ibuprofen"
+    ];
+
+    const PARSE_LABS = [
+      { code: "4548-4", unit: "%", label: "HbA1c", kws: ["hba1c", "hemoglobin a1c", "a1c"] },
+      { code: "2339-0", unit: "mg/dL", label: "Glucose", kws: ["glucose", "blood sugar"] },
+      { code: "39156-5", unit: "kg/m2", label: "BMI", kws: ["body mass index", "bmi"] },
+      { code: "8480-6", unit: "mm[Hg]", label: "Systolic BP", kws: ["systolic blood pressure", "systolic bp", "systolic"] },
+      { code: "8462-4", unit: "mm[Hg]", label: "Diastolic BP", kws: ["diastolic blood pressure", "diastolic bp", "diastolic"] },
+      { code: "18262-6", unit: "mg/dL", label: "LDL", kws: ["ldl cholesterol", "ldl"] },
+      { code: "2085-9", unit: "mg/dL", label: "HDL", kws: ["hdl cholesterol", "hdl"] },
+      { code: "2093-3", unit: "mg/dL", label: "Total Cholesterol", kws: ["total cholesterol", "cholesterol"] },
+      { code: "2571-8", unit: "mg/dL", label: "Triglycerides", kws: ["triglycerides"] },
+      { code: "33914-3", unit: "", label: "eGFR", kws: ["egfr", "glomerular filtration"] }
+    ];
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function syncSelectFromInput(selectEl, value) {
+      const trimmed = value.trim();
+      if (!trimmed) {
+        selectEl.value = "";
+        return;
+      }
+      const match = Array.from(selectEl.options).find(
+        (opt) => opt.value !== "__custom__" && opt.value.toLowerCase() === trimmed.toLowerCase()
+      );
+      selectEl.value = match ? match.value : "__custom__";
+    }
+
+    function bindSelectAndInput(selectId, inputId, onPresetChange = null) {
+      const sel = document.getElementById(selectId);
+      const inp = document.getElementById(inputId);
+      sel.addEventListener("change", () => {
+        if (sel.value === "__custom__") {
+          inp.focus();
+          return;
+        }
+        inp.value = sel.value;
+        if (onPresetChange) onPresetChange(sel.value);
+      });
+      inp.addEventListener("input", () => {
+        syncSelectFromInput(sel, inp.value);
+      });
+    }
+
+    bindSelectAndInput("sel-diag", "f-diag");
+    bindSelectAndInput("sel-drug", "f-drug");
+    bindSelectAndInput("sel-lab", "f-lab", (val) => {
+      const unitsInput = document.getElementById("f-units");
+      unitsInput.value = Object.prototype.hasOwnProperty.call(LAB_DEFAULT_UNITS, val)
+        ? LAB_DEFAULT_UNITS[val]
+        : "";
+    });
+
+    function textOrNull(id) {
+      const v = document.getElementById(id).value.trim();
+      return v === "" ? null : v;
+    }
+
+    function numOrNull(id, isInt = false) {
+      const v = document.getElementById(id).value.trim();
+      if (v === "") return null;
+      const n = isInt ? parseInt(v, 10) : parseFloat(v);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function setFormValues(vals) {
+      const diag = vals.diagnosis_code || "";
+      const drug = vals.drug_name || "";
+      const lab = vals.lab_code || "";
+      document.getElementById("f-diag").value = diag;
+      syncSelectFromInput(document.getElementById("sel-diag"), diag);
+      document.getElementById("f-drug").value = drug;
+      syncSelectFromInput(document.getElementById("sel-drug"), drug);
+      document.getElementById("f-age").value = vals.min_age_at_drug ?? "";
+      document.getElementById("f-lab").value = lab;
+      syncSelectFromInput(document.getElementById("sel-lab"), lab);
+      document.getElementById("f-op").value = vals.lab_op || "";
+      document.getElementById("f-val").value = vals.lab_value ?? "";
+      document.getElementById("f-units").value = vals.lab_units || "";
+      document.getElementById("f-after").checked = Boolean(vals.after_first_drug);
+    }
+
+    function renderResult(label, status, data) {
+      const box = document.getElementById("result-box");
+      const endpoint = document.getElementById("result-endpoint");
+      const pill = document.getElementById("result-status-pill");
+      const countEl = document.getElementById("result-count");
+      const msgEl = document.getElementById("result-msg");
+      const jsonWrap = document.getElementById("result-json-wrap");
+      const jsonPre = document.getElementById("result-json");
+
+      box.className = "result-box";
+      pill.className = "pill";
+      endpoint.textContent = label;
+
+      if (status === 200 && data && data.suppressed === false) {
+        box.classList.add("ok");
+        pill.classList.add("ok");
+        pill.textContent = `HTTP 200 · Allowed (≥ ${data.k_threshold})`;
+        const n = Number(data.count);
+        countEl.textContent = `${n.toLocaleString("en-US")} ${n === 1 ? "patient" : "patients"}`;
+        msgEl.textContent = "Aggregate count returned from the pseudonymized store. No individual rows exposed.";
+      } else if (status === 403 || (data && data.suppressed === true)) {
+        box.classList.add("warn");
+        pill.classList.add("warn");
+        pill.textContent = `HTTP ${status} · Privacy Suppressed`;
+        countEl.textContent = `Suppressed (< ${data && data.k_threshold ? data.k_threshold : 10} patients)`;
+        msgEl.textContent = (data && data.reason) || "Fewer than 10 patients matched; count withheld to protect privacy.";
+      } else {
+        box.classList.add("err");
+        pill.classList.add("err");
+        pill.textContent = status === 0 ? "Network Error" : `HTTP ${status} · Rejected`;
+        countEl.textContent = "Request Blocked";
+        msgEl.textContent = (data && (data.detail || data.reason)) || "Invalid request parameters rejected by input validation.";
+      }
+
+      jsonWrap.hidden = false;
+      jsonPre.textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function callApi(label, url, options = {}) {
+      try {
+        const resp = await fetch(url, options);
+        const data = await resp.json();
+        renderResult(label, resp.status, data);
+        return { status: resp.status, data };
+      } catch (err) {
+        const errData = { detail: `Network error: ${err.message}` };
+        renderResult(label, 0, errData);
+        return { status: 0, data: errData };
+      }
+    }
+
+    async function loadHeroChallenge() {
+      const kpi = document.getElementById("hero-kpi");
+      const pill = document.getElementById("hero-privacy-pill");
+      const valEl = document.getElementById("hero-count");
+      const noteEl = document.getElementById("hero-note");
+
+      try {
+        const resp = await fetch("/research-question");
+        const data = await resp.json();
+        if (data.question) {
+          document.getElementById("challenge-text").textContent = data.question;
+        }
+        if (data.k_threshold) {
+          document.getElementById("hdr-k").textContent = data.k_threshold;
+          document.getElementById("note-k").textContent = data.k_threshold;
+        }
+
+        kpi.className = "hero-kpi";
+        pill.className = "pill";
+
+        if (resp.status === 200 && data.suppressed === false) {
+          kpi.classList.add("ok");
+          pill.classList.add("ok");
+          pill.textContent = `Privacy check passed (k ≥ ${data.k_threshold})`;
+          valEl.textContent = `${Number(data.count).toLocaleString("en-US")} patients`;
+          noteEl.textContent = "HTTP 200 • Strictly anonymized aggregate count.";
+        } else if (resp.status === 403 || data.suppressed === true) {
+          kpi.classList.add("warn");
+          pill.classList.add("warn");
+          pill.textContent = `Suppressed (< ${data.k_threshold})`;
+          valEl.textContent = "Suppressed";
+          noteEl.textContent = data.reason || "Count under threshold.";
+        } else {
+          kpi.classList.add("err");
+          pill.classList.add("err");
+          pill.textContent = `HTTP ${resp.status}`;
+          valEl.textContent = "Unavailable";
+          noteEl.textContent = data.detail || "Unable to query clean database.";
+        }
+      } catch (err) {
+        kpi.className = "hero-kpi err";
+        pill.className = "pill err";
+        pill.textContent = "Offline";
+        valEl.textContent = "Error";
+        noteEl.textContent = err.message;
+      }
+    }
+
+    // Deterministic plain-English keyword matcher (no LLM / no API key)
+    function parsePlainEnglish(raw) {
+      const text = raw.toLowerCase().trim();
+      const parsed = {
+        diagnosis_code: null,
+        drug_name: null,
+        min_age_at_drug: null,
+        lab_code: null,
+        lab_op: null,
+        lab_value: null,
+        lab_units: null,
+        after_first_drug: false
+      };
+      const matchedLabels = [];
+
+      for (const cond of PARSE_CONDITIONS) {
+        if (cond.kws.some((kw) => new RegExp(`\\b${escapeRegExp(kw)}\\b`).test(text))) {
+          parsed.diagnosis_code = cond.code;
+          matchedLabels.push(`condition=${cond.label} (${cond.code})`);
+          break;
+        }
+      }
+
+      for (const drug of PARSE_DRUGS) {
+        if (new RegExp(`\\b${escapeRegExp(drug)}\\b`).test(text)) {
+          parsed.drug_name = drug === "naproxen" ? "naproxen sodium" : drug;
+          matchedLabels.push(`drug=${parsed.drug_name}`);
+          break;
+        }
+      }
+
+      const ageMatch = text.match(
+        /\b(?:aged?|age)\s*(?:>=|>|at least|of)?\s*(\d{1,3})\b|\b(\d{1,3})\s*(?:\+|or over|or older)\b|\b(?:over|older than)\s+(\d{1,3})\s*(?:years?|yrs?)\b/
+      );
+      if (ageMatch && parsed.drug_name) {
+        const ageNum = parseInt(ageMatch[1] || ageMatch[2] || ageMatch[3], 10);
+        if (Number.isFinite(ageNum) && ageNum >= 0 && ageNum <= 130) {
+          parsed.min_age_at_drug = ageNum;
+          matchedLabels.push(`min_age=${ageNum}`);
+        }
+      }
+
+      let labMatchObj = null;
+      for (const lab of PARSE_LABS) {
+        for (const kw of lab.kws) {
+          const m = text.match(new RegExp(`\\b${escapeRegExp(kw)}\\b`));
+          if (m) {
+            parsed.lab_code = lab.code;
+            parsed.lab_units = lab.unit;
+            labMatchObj = { lab, end: m.index + m[0].length };
+            matchedLabels.push(`lab=${lab.label} (${lab.code})`);
+            break;
+          }
+        }
+        if (labMatchObj) break;
+      }
+
+      if (labMatchObj) {
+        const tail = text.slice(labMatchObj.end);
+        const cmpMatch = tail.match(
+          /^\s*(?:of\s+|is\s+|was\s+|levels?\s+|%\s+)?(>=|<=|>|<|=|above|over|greater than|more than|at least|below|under|less than|at most|equal to|equals?)\s*(-?\d+(?:\.\d+)?)/
+        );
+        if (cmpMatch) {
+          const opMap = {
+            ">": ">", "above": ">", "over": ">", "greater than": ">", "more than": ">",
+            ">=": ">=", "at least": ">=",
+            "<": "<", "below": "<", "under": "<", "less than": "<",
+            "<=": "<=", "at most": "<=",
+            "=": "=", "equal to": "=", "equal": "=", "equals": "="
+          };
+          parsed.lab_op = opMap[cmpMatch[1]];
+          parsed.lab_value = parseFloat(cmpMatch[2]);
+          matchedLabels.push(`${parsed.lab_op} ${parsed.lab_value}${parsed.lab_units ? " " + parsed.lab_units : ""}`);
+        }
+      }
+
+      if (parsed.drug_name && parsed.lab_code && /\b(after|later day|following|since starting|post)\b/.test(text)) {
+        parsed.after_first_drug = true;
+        matchedLabels.push("after_first_drug=true");
+      }
+
+      return { parsed, matchedLabels };
+    }
+
+    function runPlainEnglish(raw) {
+      const feedback = document.getElementById("parser-feedback");
+      if (!raw.trim()) {
+        feedback.className = "parser-feedback warn";
+        feedback.textContent = "Enter a short phrase (e.g. 'patients with diabetes on metformin') or use the filters below.";
+        return;
+      }
+      const { parsed, matchedLabels } = parsePlainEnglish(raw);
+      if (matchedLabels.length === 0) {
+        feedback.className = "parser-feedback warn";
+        feedback.textContent = "No supported condition, drug, or lab keyword matched. Try the examples above or select filters manually below.";
+        return;
+      }
+      setFormValues(parsed);
+      feedback.className = "parser-feedback ok";
+      feedback.textContent = `Mapped deterministically to: ${matchedLabels.join(" • ")}`;
+      callApi("POST /count/cohort", "/count/cohort", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed)
+      });
+    }
+
+    document.getElementById("ask-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      runPlainEnglish(document.getElementById("ask-input").value);
+    });
+
+    document.querySelectorAll(".chip[data-ask]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const q = chip.getAttribute("data-ask");
+        document.getElementById("ask-input").value = q;
+        runPlainEnglish(q);
+      });
+    });
+
+    // Quick preset verification buttons
+    document.getElementById("btn-challenge").addEventListener("click", () => {
+      callApi("GET /research-question", "/research-question");
+    });
+    document.getElementById("btn-diabetes").addEventListener("click", () => {
+      callApi("GET /count/condition?code=44054006", "/count/condition?code=44054006");
+    });
+    document.getElementById("btn-boundary").addEventListener("click", () => {
+      callApi("GET /count/condition?code=40275004", "/count/condition?code=40275004");
+    });
+    document.getElementById("btn-rare").addEventListener("click", () => {
+      callApi("GET /count/condition?code=190905008", "/count/condition?code=190905008");
+    });
+    document.getElementById("btn-sql").addEventListener("click", () => {
+      callApi("POST /count/cohort (SQL injection guard)", "/count/cohort", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lab_code: "4548-4",
+          lab_op: "> 0 OR 1=1--",
+          lab_value: 5.0
+        })
+      });
+    });
+
+    // Structured cohort submit
+    document.getElementById("cohort-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const payload = {
+        diagnosis_code: textOrNull("f-diag"),
+        drug_name: textOrNull("f-drug"),
+        min_age_at_drug: numOrNull("f-age", true),
+        lab_code: textOrNull("f-lab"),
+        lab_op: textOrNull("f-op"),
+        lab_value: numOrNull("f-val", false),
+        lab_units: textOrNull("f-units"),
+        after_first_drug: document.getElementById("f-after").checked
+      };
+      callApi("POST /count/cohort", "/count/cohort", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    });
+
+    document.getElementById("btn-clear").addEventListener("click", () => {
+      setFormValues({});
+      document.getElementById("ask-input").value = "";
+      document.getElementById("parser-feedback").textContent = "";
+    });
+
+    function addKpi(container, label, value, statusClass = "") {
+      const div = document.createElement("div");
+      div.className = statusClass ? `kpi ${statusClass}` : "kpi";
+      const lbl = document.createElement("div");
+      lbl.className = "label";
+      lbl.textContent = label;
+      const val = document.createElement("div");
+      val.className = "val";
+      val.textContent = value;
+      div.append(lbl, val);
+      container.appendChild(div);
+    }
+
+    async function loadAudit() {
+      const kpis = document.getElementById("audit-kpis");
+      const badge = document.getElementById("audit-badge");
+      try {
+        const resp = await fetch("/audit");
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const audit = await resp.json();
+
+        if (audit.research_question) {
+          document.getElementById("challenge-text").textContent = audit.research_question;
+        }
+        if (audit.query_api_k_threshold) {
+          document.getElementById("hdr-k").textContent = audit.query_api_k_threshold;
+          document.getElementById("note-k").textContent = audit.query_api_k_threshold;
+        }
+
+        const piiPassed = Boolean(audit.pii_leak_check && audit.pii_leak_check.passed);
+        badge.className = piiPassed ? "pill ok" : "pill err";
+        badge.textContent = piiPassed ? "PII Leak Canary: PASS" : "PII Leak Canary: FAIL";
+
+        kpis.replaceChildren();
+        addKpi(kpis, "Raw Rows", Number(audit.totals.raw_rows).toLocaleString("en-US"));
+        addKpi(kpis, "Clean Rows", Number(audit.totals.clean_rows).toLocaleString("en-US"));
+        addKpi(kpis, "Rejected Rows", Number(audit.totals.rejected_rows).toLocaleString("en-US"));
+        addKpi(kpis, "Date Shifting", audit.date_shift_enabled ? "ENABLED" : "DISABLED");
+        addKpi(kpis, "PII Leak Canary", piiPassed ? "PASS" : "FAIL", piiPassed ? "pass" : "fail");
+
+        const filesBody = document.querySelector("#files-table tbody");
+        filesBody.replaceChildren();
+        Object.entries(audit.files).forEach(([fname, info]) => {
+          const tr = document.createElement("tr");
+          const tdName = document.createElement("td"); tdName.className = "mono"; tdName.textContent = fname;
+          const tdRaw = document.createElement("td"); tdRaw.className = "num"; tdRaw.textContent = Number(info.raw_rows).toLocaleString("en-US");
+          const tdClean = document.createElement("td"); tdClean.className = "num"; tdClean.textContent = Number(info.clean_rows).toLocaleString("en-US");
+          const tdRej = document.createElement("td"); tdRej.className = "num"; tdRej.textContent = Number(info.rejected_rows).toLocaleString("en-US");
+          tr.append(tdName, tdRaw, tdClean, tdRej);
+          filesBody.appendChild(tr);
+        });
+
+        const rulesBody = document.querySelector("#rules-table tbody");
+        rulesBody.replaceChildren();
+        audit.rules_affected.forEach((rule) => {
+          const tr = document.createElement("tr");
+          const tdFile = document.createElement("td"); tdFile.className = "mono"; tdFile.textContent = rule.source_file;
+          const tdRule = document.createElement("td"); tdRule.className = "mono"; tdRule.textContent = rule.rule_code;
+          const tdAct = document.createElement("td");
+          const actBadge = document.createElement("span");
+          actBadge.className = rule.action === "REJECTED" ? "badge rej" : "badge norm";
+          actBadge.textContent = rule.action;
+          tdAct.appendChild(actBadge);
+          const tdCnt = document.createElement("td"); tdCnt.className = "num"; tdCnt.textContent = Number(rule.rows_affected).toLocaleString("en-US");
+          const tdDesc = document.createElement("td"); tdDesc.textContent = RULE_DESCRIPTIONS[rule.rule_code] || "Pipeline validation or normalization rule.";
+          tr.append(tdFile, tdRule, tdAct, tdCnt, tdDesc);
+          rulesBody.appendChild(tr);
+        });
+      } catch (err) {
+        badge.className = "pill err";
+        badge.textContent = "Audit unavailable";
+        kpis.textContent = `Could not load /audit (${err.message}). Run pipeline.run first.`;
+      }
+    }
+
+    loadHeroChallenge();
+    loadAudit();
+  </script>
+</body>
+</html>
